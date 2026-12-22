@@ -1,334 +1,131 @@
-# TechFinder Pro
+<p>
+  <a href="https://techfinder-pro.vercel.app"><img src="./docs/readme/hero.svg" width="100%" alt="TechFinder Pro. Compara precios en una sola búsqueda."></a>
+</p>
 
-A meta-search engine for technology products that compares prices across eBay, Amazon, and Google Shopping. Built with Next.js, Supabase, Redis, and Resend.
+**Buscador que compara precios de productos tecnológicos.** Consulta varias tiendas a la vez y reúne los resultados en una sola lista, con el más barato señalado.
 
-## Features
+`Next.js 14` `React 18` `TypeScript` `Supabase` `Upstash Redis` `Vitest` `Playwright`
 
-- **Multi-source product search** - Search products across eBay, Amazon, and Google Shopping simultaneously
-- **Price comparison table** - View all prices side-by-side with source links
-- **Price history tracking** - Track price changes over time for each product
-- **User authentication** - Secure sign up and login with NextAuth.js
-- **Price alerts** - Get email notifications when prices drop below your target
-- **Favorites & search history** - Save favorite products and track your searches
-- **Dark mode with mint branding** - Sleek dark theme with mint green accents
+**[Probar TechFinder Pro](https://techfinder-pro.vercel.app)** · [Qué incluye](#qué-incluye) · [Cómo funciona](#cómo-funciona) · [Instalación](#instalación) · [API](#api)
 
-## Tech Stack
+## Qué incluye
 
-| Category | Technology |
-|----------|------------|
-| Frontend | Next.js 14 (App Router), React 18 |
-| Backend | Next.js API Routes (BFF pattern) |
-| Database | Supabase (PostgreSQL) |
-| Cache | Upstash Redis |
-| Auth | NextAuth.js with Supabase credentials |
-| Email | Resend |
-| Testing | Vitest |
-| E2E | Playwright |
-| Styling | CSS Modules |
+<p>
+  <img src="./docs/readme/resultados.webp" width="100%" alt="Resultados de una búsqueda de auriculares, con filtros por tienda y precio y la etiqueta Best price en el más barato.">
+</p>
 
-## Getting Started
+- **Búsqueda en varias tiendas.** eBay y Google Shopping, más dos catálogos de prueba para usarlo sin claves
+- **Filtros y orden.** Por tienda, precio mínimo y precio máximo
+- **Mejor precio a la vista.** El más barato lleva su propia etiqueta
+- **Favoritos.** Cada cuenta guarda los productos que le interesan
+- **Búsquedas recientes.** Se guardan en el navegador para repetirlas
 
-### Prerequisites
+<sub>La captura usa productos inventados.</sub>
 
-- Node.js 18+
-- npm or yarn
-- Supabase account
-- Upstash account (Redis)
-- Resend account (email)
+## Cómo funciona
 
-### Installation
+<p>
+  <img src="./docs/readme/busqueda.svg" width="100%" alt="Una búsqueda consulta eBay, Google Shopping y dos catálogos de prueba a la vez y reúne los precios. Si ya se ha buscado, Redis responde sin repetir la consulta.">
+</p>
 
-```bash
-# Clone the repository
-git clone https://github.com/your-username/techfinder-pro.git
-cd techfinder-pro
+**Decisiones técnicas**
 
-# Install dependencies
-npm install
+- **Las tiendas se consultan en paralelo.** Si una falla, se muestran los resultados de las demás.
+- **Caché de diez minutos.** Repetir una búsqueda no vuelve a gastar llamadas a las tiendas. Si Redis no responde, la búsqueda sigue adelante.
+- **Sin duplicados.** Los productos con la misma tienda, título y precio aparecen una sola vez.
+- **Las claves se quedan en el servidor.** El navegador solo habla con las rutas API de Next.js.
+
+### Alertas de precio
+
+La API ya sabe revisar las alertas y avisar por correo:
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> Activa: se crea la alerta
+    Activa --> Revisión: llamada programada
+    Revisión --> Activa: el precio no ha bajado
+    Revisión --> Avisada: está por debajo del objetivo
+    Avisada --> [*]: correo enviado
 ```
 
-### Environment Variables
+## Estado del proyecto
 
-Create a `.env.local` file in the project root:
+- [x] Búsqueda, filtros, caché y favoritos
+- [x] Revisión de alertas y correo de aviso en el servidor
+- [ ] Crear alertas a partir de los productos guardados
+- [ ] Programar la revisión de alertas
+- [ ] Rellenar el historial de precios de cada producto
 
-```bash
-# Supabase (Database & Auth)
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
+## Instalación
 
-# NextAuth.js
-NEXTAUTH_URL=http://localhost:3000
-NEXTAUTH_SECRET=your_nextauth_secret_min_32_chars
+Necesitas Node.js 18.17 o superior y un proyecto de [Supabase](https://supabase.com). El resto de servicios son opcionales.
 
-# Upstash Redis
-UPSTASH_REDIS_REST_URL=your_upstash_redis_rest_url
-UPSTASH_REDIS_REST_TOKEN=your_upstash_redis_rest_token
+1. Clona el proyecto e instala las dependencias:
 
-# Resend (Email)
-RESEND_API_KEY=re_your_resend_api_key
-NEXT_PUBLIC_BASE_URL=http://localhost:3000
+   ```sh
+   git clone https://github.com/rubenvg16/techfinder-pro.git
+   cd techfinder-pro
+   npm ci
+   ```
 
-# Cron Job (for price alerts)
-CRON_SECRET=your_cron_secret_min_32_chars
+2. Crea un archivo `.env.local` en la raíz:
+
+   ```ini
+   NEXT_PUBLIC_SUPABASE_URL=https://tu-proyecto.supabase.co
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=tu-clave-publica
+   SUPABASE_SERVICE_ROLE_KEY=tu-clave-de-servicio
+   NEXTAUTH_URL=http://localhost:3000
+   NEXTAUTH_SECRET=una-clave-larga-y-aleatoria
+   ```
+
+3. Ejecuta [`SUPABASE_TABLES.sql`](SUPABASE_TABLES.sql) en el editor SQL de Supabase.
+
+4. Arranca la aplicación y abre `http://localhost:3000`:
+
+   ```sh
+   npm run dev
+   ```
+
+**Servicios opcionales**
+
+| Variables | Qué activan |
+| --- | --- |
+| `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET` | Resultados de eBay |
+| `SERPER_API_KEY` | Resultados de Google Shopping |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Caché de búsquedas |
+| `RESEND_API_KEY`, `NEXT_PUBLIC_BASE_URL` | Correos de las alertas |
+| `CRON_SECRET` | Acceso a la revisión de alertas |
+
+La [guía de configuración](SETUP.md) (en inglés) explica cómo conseguir cada clave. Las alertas necesitan además [estas tablas](docs/base-de-datos.md).
+
+## API
+
+| Ruta | Para qué sirve |
+| --- | --- |
+| `GET /api/search?q=` | Busca en todas las tiendas (hasta 200 caracteres) |
+| `GET`, `DELETE /api/favorites` | Favoritos de la cuenta |
+| `POST /api/products/save` | Guarda un producto en favoritos |
+| `GET`, `POST`, `DELETE /api/alerts` | Alertas de precio de la cuenta |
+| `GET /api/cron/check-alerts` | Revisa las alertas; exige `Authorization: Bearer` con `CRON_SECRET` |
+
+## Tests
+
+```sh
+npm run test:run   # unitarios, con Vitest
+npm run test:e2e   # de principio a fin, con Playwright
 ```
 
-### Database Setup
+## Estructura
 
-1. Create a new Supabase project
-2. Run the following SQL to create tables:
-
-```sql
--- Users profile extension
-create table profiles (
-  id uuid references auth.users not null primary key,
-  email text,
-  created_at timestamptz default now()
-);
-
--- Products table
-create table products (
-  id uuid default gen_random_uuid() primary key,
-  source text not null,
-  source_id text not null,
-  title text not null,
-  price numeric not null,
-  currency text default 'USD',
-  url text not null,
-  image_url text,
-  created_at timestamptz default now(),
-  unique(source, source_id)
-);
-
--- Price history
-create table price_history (
-  id uuid default gen_random_uuid() primary key,
-  product_id uuid references products(id) on delete cascade,
-  price numeric not null,
-  recorded_at timestamptz default now()
-);
-
--- Alerts
-create table alerts (
-  id uuid default gen_random_uuid() primary key,
-  user_id uuid references auth.users not null,
-  product_id uuid references products(id) on delete cascade,
-  target_price numeric not null,
-  is_active boolean default true,
-  created_at timestamptz default now(),
-  last_notified_at timestamptz
-);
-
--- Favorites
-create table favorites (
-  id uuid default gen_random_uuid() primary key,
-  user_id uuid references auth.users not null,
-  product_id uuid references products(id) on delete cascade,
-  created_at timestamptz default now(),
-  unique(user_id, product_id)
-);
-
--- Search history
-create table search_history (
-  id uuid default gen_random_uuid() primary key,
-  user_id uuid references auth.users not null,
-  query text not null,
-  created_at timestamptz default now()
-);
-```
-
-### Run the Development Server
-
-```bash
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) in your browser.
-
-## Project Structure
-
-```
-src/
-├── app/                    # Next.js App Router pages
-│   ├── (auth)/            # Authentication routes
-│   │   ├── login/        # Login page
-│   │   └── register/     # Registration page
-│   ├── (main)/           # Main application routes
-│   │   ├── search/       # Search page
-│   │   └── dashboard/    # User dashboard
-│   ├── api/              # API routes
-│   │   ├── search/       # Product search endpoint
-│   │   ├── alerts/       # Price alerts CRUD
-│   │   ├── cron/         # Cron job for checking alerts
-│   │   └── auth/         # NextAuth.js routes
-│   ├── layout.tsx        # Root layout
-│   └── page.tsx          # Home page
-├── components/            # React components
-│   ├── ui/               # Reusable UI components
-│   │   ├── Button.tsx
-│   │   ├── Card.tsx
-│   │   └── Input.tsx
-│   ├── search/           # Search-related components
-│   │   ├── SearchBar.tsx
-│   │   ├── ResultsTable.tsx
-│   │   └── FilterPanel.tsx
-│   ├── product/          # Product display components
-│   │   ├── ProductCard.tsx
-│   │   ├── PriceComparison.tsx
-│   │   └── PriceHistory.tsx
-│   └── dashboard/        # Dashboard components
-│       ├── DashboardLayout.tsx
-│       └── StatsCards.tsx
-├── hooks/                # Custom React hooks
-│   ├── useAuth.ts
-│   ├── useSearch.ts
-│   └── useAlerts.ts
-├── lib/                   # Business logic
-│   ├── api/              # External API clients
-│   │   ├── ebay.ts
-│   │   ├── amazon.ts
-│   │   └── google-shopping.ts
-│   ├── aggregator.ts     # Product search aggregation
-│   ├── alerts.ts         # Price alert logic
-│   ├── cache.ts          # Redis caching
-│   ├── auth.ts           # NextAuth configuration
-│   └── supabase.ts       # Supabase client
-├── styles/                # Global styles
-│   ├── globals.css
-│   └── variables.css
-└── types/                 # TypeScript type definitions
-    └── index.ts
-```
-
-## API Documentation
-
-### Search Products
-
-```http
-GET /api/search?q=query
-```
-
-Search for products across all configured sources.
-
-**Parameters:**
-| Name | Type | Description |
-|------|------|-------------|
-| q | string | Search query (required, max 200 chars) |
-
-**Response:**
-```json
-{
-  "products": [
-    {
-      "id": "uuid",
-      "source": "amazon",
-      "title": "Product Title",
-      "price": 99.99,
-      "currency": "USD",
-      "url": "https://...",
-      "image_url": "https://..."
-    }
-  ]
-}
-```
-
-### Manage Alerts
-
-```http
-GET /api/alerts
-```
-
-Get all alerts for the authenticated user.
-
-**Headers:** Requires authentication via NextAuth.js session.
-
----
-
-```http
-POST /api/alerts
-```
-
-Create a new price alert.
-
-**Headers:** Requires authentication.
-
-**Body:**
-```json
-{
-  "productId": "uuid",
-  "targetPrice": 79.99
-}
-```
-
-**Response:**
-```json
-{
-  "alert": {
-    "id": "uuid",
-    "product_id": "uuid",
-    "target_price": 79.99,
-    "is_active": true
-  }
-}
+```text
+src/app/         Páginas y rutas API
+src/components/  Interfaz
+src/hooks/       Sesión, búsqueda y alertas
+src/lib/         Tiendas, caché, correo y Supabase
+e2e/             Tests con Playwright
 ```
 
 ---
 
-```http
-DELETE /api/alerts?id=alert-id
-```
-
-Delete an alert. Requires authentication.
-
-### Cron Job - Check Alerts
-
-```http
-GET /api/cron/check-alerts
-```
-
-Checks all active alerts and sends email notifications when prices drop below target.
-
-**Headers:**
-```
-Authorization: Bearer your_cron_secret
-```
-
-**Response:**
-```json
-{
-  "processed": 50,
-  "triggered": 3,
-  "errors": []
-}
-```
-
-> **Note:** This endpoint should be protected by a secret and called via a scheduler (e.g., Vercel Cron, GitHub Actions) at regular intervals.
-
-## Scripts
-
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start development server |
-| `npm run build` | Build for production |
-| `npm run start` | Start production server |
-| `npm run test` | Run unit tests (Vitest) |
-| `npm run test:ui` | Run tests with UI |
-| `npm run test:e2e` | Run E2E tests (Playwright) |
-
-## Testing
-
-### Unit Tests
-
-```bash
-npm run test
-```
-
-### E2E Tests
-
-```bash
-npm run test:e2e
-```
-
-## License
-
-MIT
+Hecho por [Rubén Villarrubia](https://github.com/rubenvg16).
